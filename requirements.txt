@@ -1,0 +1,38 @@
+# Core Azure AI Cloud Optimizer - Optimized Dependencies
+
+# Core HTTP and API
+requests==2.31.0
+urllib3==2.0.7
+
+# Kafka for agent messaging
+kafka-python==2.0.2
+
+# Machine Learning Core
+scikit-learn==1.3.2
+numpy==1.24.3
+pandas==2.1.4
+joblib==1.3.2
+
+# Deep Learning (LSTM)
+tensorflow==2.13.0
+
+# Time-series analysis
+statsmodels==0.14.0
+scipy==1.11.4
+
+# Configuration
+python-dotenv==1.0.0
+
+# Database and metrics
+influxdb-client==1.38.0
+psutil==5.9.6
+
+# Web dashboard
+Flask==2.3.3
+
+# Visualization
+matplotlib==3.7.5
+
+# Windows compatibility
+pywin32==306; sys_platform == "win32"
+colorama==0.4.6

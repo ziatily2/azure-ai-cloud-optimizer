@@ -1,0 +1,197 @@
+# Azure Cloud Management System - Local Development Environment
+# Docker Compose configuration for Kafka and supporting services
+
+version: '3.8'
+
+services:
+  # Zookeeper - Required for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    hostname: zookeeper
+    container_name: azure-cloud-zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-logs:/var/lib/zookeeper/log
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+
+  # Kafka Broker
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    hostname: kafka
+    container_name: azure-cloud-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "9101:9101"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+      # Auto-create topics
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+      KAFKA_DELETE_TOPIC_ENABLE: 'true'
+      # Increase message size limits for large payloads
+      KAFKA_MESSAGE_MAX_BYTES: 10485760
+      KAFKA_REPLICA_FETCH_MAX_BYTES: 10485760
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Kafka UI - Web interface for monitoring Kafka
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: azure-cloud-kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: azure-cloud-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+      DYNAMIC_CONFIG_ENABLED: 'true'
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+
+  # Redis - For caching and session storage (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: azure-cloud-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  # InfluxDB - Time series database for metrics storage (optional)
+  influxdb:
+    image: influxdb:2.7-alpine
+    container_name: azure-cloud-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: password123
+      DOCKER_INFLUXDB_INIT_ORG: azure-cloud-org
+      DOCKER_INFLUXDB_INIT_BUCKET: metrics
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: azure-cloud-token-123456789
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+
+  # Grafana - Enhanced monitoring dashboard for thesis demo
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: azure-cloud-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin123
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_SECURITY_ADMIN_USER: admin
+      GF_USERS_DEFAULT_THEME: 'dark'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: '/etc/grafana/provisioning/dashboards/azure-dashboard.json'
+      # Enable anonymous access for demo
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: 'Viewer'
+      # Performance optimizations
+      GF_FEATURE_TOGGLES_ENABLE: 'publicDashboards'
+      GF_LOG_LEVEL: warn
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      - azure-cloud-network
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/login || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Kafka Topic Creator - Ensures required topics exist
+  kafka-init:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: azure-cloud-kafka-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - azure-cloud-network
+    command: |
+      bash -c "
+        echo 'Waiting for Kafka to be ready...'
+        sleep 10
+        
+        echo 'Creating Kafka topics for Azure Cloud Management System...'
+        
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1 --topic azure-metrics --config retention.ms=604800000
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1 --topic scaling-decisions --config retention.ms=2592000000
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1 --topic resource-predictions --config retention.ms=604800000
+        kafka-topics --create --if-not-exists --bootstrap-server kafka:29092 --partitions 3 --replication-factor 1 --topic scaling-actions --config retention.ms=2592000000
+        
+        echo 'Topics created successfully with retention policies!'
+        
+        echo 'Listing all topics:'
+        kafka-topics --list --bootstrap-server kafka:29092
+        
+        echo 'Topic configurations:'
+        kafka-topics --describe --bootstrap-server kafka:29092
+        
+        echo 'Kafka initialization complete - Ready for thesis demo!'
+      "
+    restart: "no"
+
+# Volumes for persistent data
+volumes:
+  kafka-data:
+    name: azure-cloud-kafka-data
+  zookeeper-data:
+    name: azure-cloud-zookeeper-data
+  zookeeper-logs:
+    name: azure-cloud-zookeeper-logs
+  redis-data:
+    name: azure-cloud-redis-data
+  influxdb-data:
+    name: azure-cloud-influxdb-data
+  grafana-data:
+    name: azure-cloud-grafana-data
+
+# Network for inter-service communication
+networks:
+  azure-cloud-network:
+    name: azure-cloud-network
+    driver: bridge

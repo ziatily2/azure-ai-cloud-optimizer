@@ -1,0 +1,16 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB_Azure_Metrics
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    jsonData:
+      version: Flux
+      organization: azure-cloud-org
+      defaultBucket: metrics
+      tlsSkipVerify: true
+    secureJsonData:
+      token: azure-cloud-token-123456789
+    isDefault: true
+    editable: true

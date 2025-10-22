@@ -1,0 +1,313 @@
+# Azure Cloud Management System - Git Ignore File
+
+# ================================
+# SECURITY - NEVER COMMIT THESE
+# ================================
+
+# Environment variables and secrets
+.env
+.env.*
+*.env
+
+# Azure credentials and keys
+azure_credentials.json
+service_principal.json
+client_secrets.json
+
+# SSL certificates and keys
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# ================================
+# PYTHON
+# ================================
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Virtual environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# poetry
+poetry.lock
+
+# ================================
+# LOGS AND DATABASES
+# ================================
+
+# Log files
+*.log
+logs/
+*.log.*
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# ================================
+# MACHINE LEARNING
+# ================================
+
+# ML models and datasets
+models/
+*.pkl
+*.joblib
+*.h5
+*.hdf5
+datasets/
+data/
+*.csv
+*.parquet
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# ================================
+# DOCKER AND CONTAINERS
+# ================================
+
+# Docker
+.dockerignore
+Dockerfile.prod
+docker-compose.override.yml
+docker-compose.prod.yml
+
+# Container volumes
+docker-volumes/
+
+# ================================
+# MONITORING AND METRICS
+# ================================
+
+# Prometheus data
+prometheus/
+grafana/data/
+
+# InfluxDB data
+influxdb/
+
+# ================================
+# IDE AND EDITORS
+# ================================
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# ================================
+# OPERATING SYSTEM
+# ================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ================================
+# CLOUD AND DEPLOYMENT
+# ================================
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+*.tfvars
+terraform.tfplan
+
+# Kubernetes
+kubeconfig
+*.kubeconfig
+
+# Helm
+charts/*.tgz
+
+# Azure CLI
+.azure/
+
+# ================================
+# TEMPORARY AND CACHE FILES
+# ================================
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Node.js (for any web components)
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn-integrity
+
+# ================================
+# PROJECT SPECIFIC
+# ================================
+
+# Test results and artifacts
+test-results/
+test-output/
+*.xml
+*test_results.json
+
+# Configuration backups
+*.backup
+*.bak
+
+# Performance profiling
+*.prof
+*.pstats
+
+# Code coverage
+.coverage*
+htmlcov/
+
+# Benchmark results
+benchmarks/
+
+# Documentation builds
+docs/_build/
+site/
+
+# ================================
+# NEVER COMMIT - CRITICAL FILES
+# ================================
+
+# These patterns are critical for security
+*password*
+*secret*
+*key*
+*token*
+*credential*
+*private*
+
+# Except for template files
+!*.template
+!*example*
+!*sample*
